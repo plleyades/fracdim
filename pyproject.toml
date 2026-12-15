@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fracdim"
+version = "0.1.0"
+description = "Fractal dimension with the scaling curve, not just the number"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.23"]
+
+[project.scripts]
+fracdim = "fracdim.cli:main"
+
+[tool.setuptools]
+packages = ["fracdim"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
