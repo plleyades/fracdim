@@ -2,6 +2,11 @@
 
 Question: does the largest cluster on a square lattice have dimension 91/48
 near p_c = 0.5927, and settle at 2 above it?
+
+Box counting covers the lattice with boxes of side s and counts the boxes that
+contain at least one site of the cluster. If N(s) ~ s**-D then D is the
+dimension: 2 means the cluster fills area, less than 2 means it is sparse at
+every scale.
 """
 import numpy as np
 from scipy import ndimage
@@ -35,17 +40,47 @@ def dimension(cluster, sizes):
     return float(-np.polyfit(np.log(s[ok]), np.log(counts[ok]), 1)[0])
 
 
+def local_slopes(cluster, sizes):
+    """Slope between neighbouring box sizes. The plateau is where D lives."""
+    counts = box_counts(cluster, sizes)
+    s = np.asarray(sizes, dtype=float)
+    ok = counts > 0
+    return -np.diff(np.log(counts[ok])) / np.diff(np.log(s[ok]))
+
+
+def dimension_trials(p, L, sizes, trials, rng):
+    """Mean and standard deviation of D over independent lattices."""
+    vals = []
+    for _ in range(trials):
+        cluster = largest_cluster(rng.random((L, L)) < p)
+        if cluster is None:
+            continue
+        vals.append(dimension(cluster, sizes))
+    if not vals:
+        return float("nan"), float("nan"), 0
+    return float(np.mean(vals)), float(np.std(vals)), len(vals)
+
+
 def main():
     L = 512
     plateau = [8, 16, 32, 64]
+    trials = 5
     rng = np.random.default_rng(0)
 
-    print(f"theory at p_c: {D_THEORY:.3f}")
-    for p in [0.50, 0.55, P_C, 0.62, 0.68, 0.75]:
-        grid = rng.random((L, L)) < p
-        cluster = largest_cluster(grid)
-        d = dimension(cluster, plateau)
-        print(f"p = {p:.4f}   mass = {int(cluster.sum()):7d}   D = {d:.3f}")
+    # 1. Where is the plateau? Local slope on one lattice at p_c.
+    cluster = largest_cluster(rng.random((L, L)) < P_C)
+    sizes = [2, 4, 8, 16, 32, 64, 128]
+    slopes = local_slopes(cluster, sizes)
+    print("local slope at p_c, by box size:")
+    for lo, hi, d in zip(sizes[:-1], sizes[1:], slopes):
+        print(f"  {lo:3d} -> {hi:3d}   D = {d:.3f}")
+
+    # 2. D(p) with error bars, finer near the threshold.
+    ps = [0.50, 0.55, 0.56, 0.57, 0.58, 0.59, P_C, 0.60, 0.61, 0.62, 0.68, 0.75]
+    print(f"\ntheory at p_c: {D_THEORY:.3f}   ({trials} lattices per point)")
+    for p in ps:
+        mean, std, n = dimension_trials(p, L, plateau, trials, rng)
+        print(f"p = {p:.4f}   D = {mean:.3f} +- {std:.3f}   (n = {n})")
 
 
 if __name__ == "__main__":
