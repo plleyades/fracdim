@@ -26,6 +26,8 @@ D rises with the lattice and moves towards 1.896: the gap goes
 is attempted here, so the honest statement is "finite-size limited, still 3%
 short at 1024", not "box counting is wrong".
 
+![finite-size scaling](figures/scaling.png)
+
 A second estimator does settle it. On the same lattices at p_c, 40 realisations
 per size:
 
@@ -37,6 +39,8 @@ per size:
 Box counting stays about 0.07 below theory and does not move between 256 and
 512. The correlation dimension climbs onto 1.896. So the shortfall in the table
 above is a property of box counting at these sizes, not of the cluster.
+
+![estimator comparison](figures/estimators.png)
 
 Above the threshold the estimate does what it should: it reaches 2.000 by
 p = 0.62 and stays there, because the cluster becomes compact.
@@ -64,6 +68,8 @@ sizes on one 512^2 lattice at p_c:
 The plateau is roughly 1.83-1.85 between 4 and 64, and it collapses at both ends:
 small boxes see individual sites, boxes comparable to the cluster see one box.
 The window 8-64 was chosen from this curve, not guessed.
+
+![local slope against box size](figures/plateau.png)
 
 The correlation dimension has the same problem at both ends of r. Fitted over
 every r from 2 to 50 the estimate comes out about 5% high: at r = 2-4 the
@@ -95,7 +101,7 @@ bond percolation, other lattices or 3D without redoing it.
 
 ## Reproduce
 
-python examples/percolation.py
+python examples/percolation/percolation.py
 
 Requires numpy, scipy and matplotlib. Runs in about 3 seconds and writes three
 figures into examples/percolation/figures/: the local-slope plateau, the
