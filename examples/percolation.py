@@ -61,6 +61,27 @@ def dimension_trials(p, L, sizes, trials, rng):
     return float(np.mean(vals)), float(np.std(vals)), len(vals)
 
 
+def scaling(trials, rng):
+    """Does D at p_c converge to 91/48 as the lattice grows?
+
+    Each lattice size uses a plateau scaled with it: a box has to be small
+    against the lattice and large against the site spacing, so the window
+    moves with L rather than staying fixed.
+    """
+    plan = [
+        (256, [8, 16, 32]),
+        (512, [8, 16, 32, 64]),
+        (1024, [16, 32, 64, 128]),
+    ]
+    rows = []
+    for L, plateau in plan:
+        mean, std, n = dimension_trials(P_C, L, plateau, trials, rng)
+        se = std / np.sqrt(n) if n else float("nan")
+        rows.append((L, plateau, mean, se))
+        print(f"L = {L:5d}   plateau {plateau}   D = {mean:.4f}   se = {se:.4f}   (n = {n})")
+    return rows
+
+
 def main():
     L = 512
     plateau = [8, 16, 32, 64]
@@ -81,6 +102,10 @@ def main():
     for p in ps:
         mean, std, n = dimension_trials(p, L, plateau, trials, rng)
         print(f"p = {p:.4f}   D = {mean:.3f} +- {std:.3f}   (n = {n})")
+
+    # 3. Does D at p_c converge to the theoretical value as L grows?
+    print(f"\nfinite-size scaling at p_c, theory {D_THEORY:.3f}:")
+    scaling(25, rng)
 
 
 if __name__ == "__main__":
