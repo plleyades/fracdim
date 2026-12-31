@@ -8,11 +8,17 @@ contain at least one site of the cluster. If N(s) ~ s**-D then D is the
 dimension: 2 means the cluster fills area, less than 2 means it is sparse at
 every scale.
 """
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 from scipy import ndimage
 
 P_C = 0.5927
 D_THEORY = 91 / 48
+FIG = Path(__file__).parent / "figures"
 
 
 def largest_cluster(grid):
@@ -82,6 +88,41 @@ def scaling(trials, rng):
     return rows
 
 
+def plot_plateau(sizes, slopes, path):
+    """Local slope against box size, with the theoretical value as a guide."""
+    mid = (np.asarray(sizes[:-1]) + np.asarray(sizes[1:])) / 2
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.semilogx(mid, slopes, "o-")
+    ax.axhline(D_THEORY, color="k", ls="--", lw=1, label=f"theory 91/48 = {D_THEORY:.3f}")
+    ax.set_xlabel("box size s")
+    ax.set_ylabel("local slope")
+    ax.set_title("where the estimate is flat")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
+def plot_scaling(rows, path):
+    """D at p_c against lattice size, with standard errors."""
+    Ls = [r[0] for r in rows]
+    Ds = [r[2] for r in rows]
+    es = [r[3] for r in rows]
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.errorbar(Ls, Ds, yerr=es, fmt="o-", capsize=4)
+    ax.axhline(D_THEORY, color="k", ls="--", lw=1, label=f"theory 91/48 = {D_THEORY:.3f}")
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(Ls)
+    ax.set_xticklabels([str(L) for L in Ls])
+    ax.set_xlabel("lattice size L")
+    ax.set_ylabel("D at p_c")
+    ax.set_title("still climbing at L = 1024")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
 def main():
     L = 512
     plateau = [8, 16, 32, 64]
@@ -105,7 +146,13 @@ def main():
 
     # 3. Does D at p_c converge to the theoretical value as L grows?
     print(f"\nfinite-size scaling at p_c, theory {D_THEORY:.3f}:")
-    scaling(25, rng)
+    rows = scaling(25, rng)
+
+    # 4. Figures for the README.
+    FIG.mkdir(exist_ok=True)
+    plot_plateau(sizes, slopes, FIG / "plateau.png")
+    plot_scaling(rows, FIG / "scaling.png")
+    print(f"\nwrote {FIG / 'plateau.png'} and {FIG / 'scaling.png'}")
 
 
 if __name__ == "__main__":
