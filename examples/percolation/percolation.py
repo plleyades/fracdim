@@ -67,6 +67,24 @@ def dimension_trials(p, L, sizes, trials, rng):
     return float(np.mean(vals)), float(np.std(vals)), len(vals)
 
 
+def correlation_dimension(cluster, r_lo, r_hi, n_pairs, rng):
+    """The other estimator: slope of log C(r) against log r.
+
+    C(r) is the fraction of site pairs closer than r. For a fractal cluster
+    C(r) ~ r**D2, and 91/48 is a statement about D2, not about box counting.
+    """
+    ys, xs = np.nonzero(cluster)
+    n = len(xs)
+    i = rng.integers(0, n, n_pairs)
+    j = rng.integers(0, n, n_pairs)
+    keep = i != j
+    d = np.hypot(xs[i] - xs[j], ys[i] - ys[j])[keep]
+    rs = np.logspace(np.log10(r_lo), np.log10(r_hi), 14)
+    C = np.array([(d < r).mean() for r in rs])
+    ok = C > 0
+    return float(np.polyfit(np.log(rs[ok]), np.log(C[ok]), 1)[0])
+
+
 def scaling(trials, rng):
     """Does D at p_c converge to 91/48 as the lattice grows?
 
@@ -84,7 +102,33 @@ def scaling(trials, rng):
         mean, std, n = dimension_trials(P_C, L, plateau, trials, rng)
         se = std / np.sqrt(n) if n else float("nan")
         rows.append((L, plateau, mean, se))
-        print(f"L = {L:5d}   plateau {plateau}   D = {mean:.4f}   se = {se:.4f}   (n = {n})")
+        print(f"L = {L:5d}   plateau {plateau}   D_box = {mean:.4f}   se = {se:.4f}   (n = {n})")
+    return rows
+
+
+def compare_estimators(trials, rng):
+    """Box counting against the correlation dimension at p_c."""
+    plan = [
+        (256, [8, 16, 32], 2, 50),
+        (512, [8, 16, 32, 64], 2, 100),
+    ]
+    print(f"\nbox counting vs correlation dimension at p_c, theory {D_THEORY:.4f}:")
+    rows = []
+    for L, plateau, r_lo, r_hi in plan:
+        box_vals, corr_vals = [], []
+        for _ in range(trials):
+            cluster = largest_cluster(rng.random((L, L)) < P_C)
+            if cluster is None:
+                continue
+            box_vals.append(dimension(cluster, plateau))
+            corr_vals.append(correlation_dimension(cluster, r_lo, r_hi, 80000, rng))
+        bm, bs = float(np.mean(box_vals)), float(np.std(box_vals))
+        cm, cs = float(np.mean(corr_vals)), float(np.std(corr_vals))
+        rows.append((L, bm, bs, cm, cs))
+        print(
+            f"L = {L:5d}   D_box = {bm:.4f} +- {bs:.4f}   "
+            f"D_corr = {cm:.4f} +- {cs:.4f}   (n = {len(box_vals)})"
+        )
     return rows
 
 
@@ -148,7 +192,10 @@ def main():
     print(f"\nfinite-size scaling at p_c, theory {D_THEORY:.3f}:")
     rows = scaling(25, rng)
 
-    # 4. Figures for the README.
+    # 4. Does the other estimator agree with theory?
+    compare_estimators(15, rng)
+
+    # 5. Figures for the README.
     FIG.mkdir(exist_ok=True)
     plot_plateau(sizes, slopes, FIG / "plateau.png")
     plot_scaling(rows, FIG / "scaling.png")
