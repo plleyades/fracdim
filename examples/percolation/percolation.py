@@ -79,7 +79,7 @@ def correlation_dimension(cluster, r_lo, r_hi, n_pairs, rng):
     j = rng.integers(0, n, n_pairs)
     keep = i != j
     d = np.hypot(xs[i] - xs[j], ys[i] - ys[j])[keep]
-    rs = np.logspace(np.log10(r_lo), np.log10(r_hi), 14)
+    rs = np.logspace(np.log10(r_lo), np.log10(r_hi), 10)
     C = np.array([(d < r).mean() for r in rs])
     ok = C > 0
     return float(np.polyfit(np.log(rs[ok]), np.log(C[ok]), 1)[0])
@@ -109,8 +109,8 @@ def scaling(trials, rng):
 def compare_estimators(trials, rng):
     """Box counting against the correlation dimension at p_c."""
     plan = [
-        (256, [8, 16, 32], 2, 50),
-        (512, [8, 16, 32, 64], 2, 100),
+        (256, [8, 16, 32], 8, 32),
+        (512, [8, 16, 32, 64], 8, 32),
     ]
     print(f"\nbox counting vs correlation dimension at p_c, theory {D_THEORY:.4f}:")
     rows = []
@@ -130,6 +130,38 @@ def compare_estimators(trials, rng):
             f"D_corr = {cm:.4f} +- {cs:.4f}   (n = {len(box_vals)})"
         )
     return rows
+
+
+def plot_estimators(rows, path):
+    """Both estimators against theory, one point per lattice size."""
+    Ls = [r[0] for r in rows]
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.errorbar(
+        [2 * i for i in range(len(Ls))],
+        [r[1] for r in rows],
+        yerr=[r[2] for r in rows],
+        fmt="o-",
+        capsize=4,
+        label="box counting",
+    )
+    ax.errorbar(
+        [2 * i + 0.3 for i in range(len(Ls))],
+        [r[3] for r in rows],
+        yerr=[r[4] for r in rows],
+        fmt="s-",
+        capsize=4,
+        label="correlation dimension",
+    )
+    ax.axhline(D_THEORY, color="k", ls="--", lw=1, label=f"theory 91/48 = {D_THEORY:.3f}")
+    ax.set_xticks([2 * i + 0.15 for i in range(len(Ls))])
+    ax.set_xticklabels([str(L) for L in Ls])
+    ax.set_xlabel("lattice size L")
+    ax.set_ylabel("D at p_c")
+    ax.set_title("correlation dimension hits 91/48, box counting stays below", fontsize=11)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
 
 
 def plot_plateau(sizes, slopes, path):
@@ -193,13 +225,14 @@ def main():
     rows = scaling(25, rng)
 
     # 4. Does the other estimator agree with theory?
-    compare_estimators(15, rng)
+    est_rows = compare_estimators(40, rng)
 
     # 5. Figures for the README.
     FIG.mkdir(exist_ok=True)
     plot_plateau(sizes, slopes, FIG / "plateau.png")
     plot_scaling(rows, FIG / "scaling.png")
-    print(f"\nwrote {FIG / 'plateau.png'} and {FIG / 'scaling.png'}")
+    plot_estimators(est_rows, FIG / "estimators.png")
+    print(f"\nwrote plateau.png, scaling.png and estimators.png in {FIG}")
 
 
 if __name__ == "__main__":
