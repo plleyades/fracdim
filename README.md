@@ -1,3 +1,4 @@
+![tests](https://github.com/plleyades/fracdim/actions/workflows/tests.yml/badge.svg)
 # fracdim
 
 Fractal dimension estimators that return the **scaling curve**, not only the number.
