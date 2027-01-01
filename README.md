@@ -1,4 +1,5 @@
 ![tests](https://github.com/plleyades/fracdim/actions/workflows/tests.yml/badge.svg)
+
 # fracdim
 
 Fractal dimension estimators that return the **scaling curve**, not only the number.
@@ -41,6 +42,13 @@ fracdim box sierpinski
 fracdim series white --json
 ```
 
+## Examples
+
+`examples/percolation/` measures the box-counting dimension of the percolation
+cluster at criticality, where theory gives 91/48 = 1.896, and shows how far
+finite-size effects push the estimate below it. See
+[examples/percolation/README.md](examples/percolation/README.md).
+
 ## Calibration
 
 Measured against objects whose dimension is known exactly.
@@ -77,14 +85,27 @@ over the longest window that is actually straight.
 ## Layout
 
 ```
+.github/
+  workflows/tests.yml        pytest on push and on pull requests
+examples/
+  demo.py                    the calibration table above
+  percolation/
+    percolation.py           box counting at the percolation threshold
+    README.md                question, results, method, known limits
+    figures/                 four figures referenced by that README
 fracdim/
-  boxcount.py    box counting with offset averaging and window selection
-  higuchi.py     Higuchi dimension
-  dfa.py         detrended fluctuation analysis
-  generators.py  objects with known analytic dimension
-  cli.py         command line entry point
-tests/           13 tests, every one checked against an analytic value
-examples/demo.py the calibration table above
+  __init__.py                public surface, the exported functions
+  boxcount.py                box counting with offset averaging and window selection
+  higuchi.py                 Higuchi dimension
+  dfa.py                     detrended fluctuation analysis
+  generators.py              objects with known analytic dimension
+  cli.py                     command line entry point
+  __main__.py                so that `python -m fracdim` works
+tests/
+  test_fracdim.py            13 tests, every one checked against an analytic value
+LICENSE
+README.md
+pyproject.toml
 ```
 
 ## Reference
